@@ -593,6 +593,60 @@ select{
 
 }
 
+.status-open{
+
+  background:#e8f7ef;
+
+  color:#198754;
+
+  border-radius:12px;
+
+  padding:12px;
+
+  text-align:center;
+
+  font-weight:600;
+
+  margin:15px 0;
+
+}
+
+
+.status-closed{
+
+  background:#fdecec;
+
+  color:#dc3545;
+
+  border-radius:12px;
+
+  padding:12px;
+
+  text-align:center;
+
+  font-weight:600;
+
+  margin:15px 0;
+
+}
+
+
+.closed-message{
+
+  margin-top:20px;
+
+  padding:18px;
+
+  border-radius:12px;
+
+  background:#f8f8f8;
+
+  color:#777;
+
+  text-align:center;
+
+}
+  
 </style>
 
 </head>
@@ -726,15 +780,28 @@ async function loadEvents(){
       function(event){
 
         const tanggal =
-          event.TANGGAL || '';
+  event.TANGGAL || '';
 
+const waktu =
+  event.WAKTU || '';
 
-        const waktu =
-          event.WAKTU || '';
+const tempat =
+  event.TEMPAT || '';
 
+const tampilTanggal =
+  String(
+    event.TAMPIL_TANGGAL || 'YA'
+  ).toUpperCase() === 'YA';
 
-        const tempat =
-          event.TEMPAT || '';
+const tampilWaktu =
+  String(
+    event.TAMPIL_WAKTU || 'YA'
+  ).toUpperCase() === 'YA';
+
+const tampilTempat =
+  String(
+    event.TAMPIL_TEMPAT || 'YA'
+  ).toUpperCase() === 'YA';
 
 
         const deskripsi =
@@ -771,7 +838,7 @@ async function loadEvents(){
             </h2>
 
             ${
-              tanggal
+              tampilTanggal && tanggal
               ?
               `
               <div class="event-info">
@@ -783,6 +850,7 @@ async function loadEvents(){
             }
 
             ${
+              tampilWaktu &&
               waktu &&
               waktu !== '-'
               ?
@@ -796,6 +864,7 @@ async function loadEvents(){
             }
 
             ${
+               tampilTempat &&
               tempat &&
               tempat !== '-'
               ?
@@ -947,24 +1016,40 @@ async function loadPolling(){
    RENDER POLLING
 ================================================== */
 
-function renderPolling(
-  event
-){
+function renderPolling(event){
 
   const tanggal =
     event.TANGGAL || '';
 
-
   const waktu =
     event.WAKTU || '';
-
 
   const tempat =
     event.TEMPAT || '';
 
+  const deskripsi =
+    event.DESKRIPSI || '';
 
   const logo =
     event.LOGO || '';
+
+  const tampilTanggal =
+    String(
+      event.TAMPIL_TANGGAL || 'YA'
+    ).toUpperCase() === 'YA';
+
+  const tampilWaktu =
+    String(
+      event.TAMPIL_WAKTU || 'YA'
+    ).toUpperCase() === 'YA';
+
+  const tampilTempat =
+    String(
+      event.TAMPIL_TEMPAT || 'YA'
+    ).toUpperCase() === 'YA';
+
+  const pollingDibuka =
+    event.STATUS_AKTUAL === 'DIBUKA';
 
 
   app.className =
@@ -997,30 +1082,54 @@ function renderPolling(
       }
 
 
-      <h1
-        class="polling-title"
-      >
+      <h1 class="polling-title">
+
         ${escapeHtml(
           event.JUDUL
         )}
+
       </h1>
 
 
-      <div
-        class="subtitle"
-      >
+      <div class="subtitle">
+
         Konfirmasi kehadiran
+
       </div>
 
 
       ${
+        pollingDibuka
+        ?
+        `
+        <div class="status-open">
+
+          🟢 Polling Dibuka
+
+        </div>
+        `
+        :
+        `
+        <div class="status-closed">
+
+          🔴 Polling Ditutup
+
+        </div>
+        `
+      }
+
+
+      ${
+        tampilTanggal &&
         tanggal
         ?
         `
         <div class="event-detail">
+
           📅
           <b>Tanggal:</b>
           ${escapeHtml(tanggal)}
+
         </div>
         `
         :
@@ -1029,14 +1138,17 @@ function renderPolling(
 
 
       ${
+        tampilWaktu &&
         waktu &&
         waktu !== '-'
         ?
         `
         <div class="event-detail">
+
           🕐
           <b>Waktu:</b>
           ${escapeHtml(waktu)}
+
         </div>
         `
         :
@@ -1045,14 +1157,17 @@ function renderPolling(
 
 
       ${
+        tampilTempat &&
         tempat &&
         tempat !== '-'
         ?
         `
         <div class="event-detail">
+
           📍
           <b>Tempat:</b>
           ${escapeHtml(tempat)}
+
         </div>
         `
         :
@@ -1060,62 +1175,98 @@ function renderPolling(
       }
 
 
-      <div class="form-card">
+      ${
+        deskripsi
+        ?
+        `
+        <div class="event-description">
 
-        <label>
-          Nama
-        </label>
+          ${escapeHtml(
+            deskripsi
+          )}
 
-        <input
-          list="namaList"
-          id="namaInput"
-          placeholder="Ketik nama Anda..."
-          autocomplete="off"
-        >
-
-        <datalist
-          id="namaList"
-        ></datalist>
-
-
-        <label>
-          Kehadiran
-        </label>
-
-        <select
-          id="hadir"
-        >
-
-          <option value="">
-            -- Pilih Kehadiran --
-          </option>
-
-          <option value="Hadir">
-            Hadir
-          </option>
-
-          <option value="Tidak Hadir">
-            Tidak Hadir
-          </option>
-
-        </select>
+        </div>
+        `
+        :
+        ''
+      }
 
 
-        <button
-          id="submitButton"
-          class="submit-btn"
-          onclick="kirim()"
-        >
-          Kirim Konfirmasi
-        </button>
+      ${
+        pollingDibuka
+        ?
+        `
+        <div class="form-card">
+
+          <label>
+            Nama
+          </label>
+
+          <input
+            list="namaList"
+            id="namaInput"
+            placeholder="Ketik nama Anda..."
+            autocomplete="off"
+          >
+
+          <datalist
+            id="namaList"
+          ></datalist>
 
 
-        <div
-          id="status"
-          style="display:none"
-        ></div>
+          <label>
+            Kehadiran
+          </label>
 
-      </div>
+          <select id="hadir">
+
+            <option value="">
+              -- Pilih Kehadiran --
+            </option>
+
+            <option value="Hadir">
+              Hadir
+            </option>
+
+            <option value="Tidak Hadir">
+              Tidak Hadir
+            </option>
+
+          </select>
+
+
+          <button
+            id="submitButton"
+            class="submit-btn"
+            onclick="kirim()"
+          >
+            Kirim Konfirmasi
+          </button>
+
+
+          <div
+            id="status"
+            style="display:none"
+          ></div>
+
+        </div>
+        `
+        :
+        `
+        <div class="closed-message">
+
+          <strong>
+            Polling sudah ditutup.
+          </strong>
+
+          <br>
+
+          Konfirmasi kehadiran tidak dapat
+          dilakukan lagi.
+
+        </div>
+        `
+      }
 
     </div>
 
@@ -1125,6 +1276,7 @@ function renderPolling(
       <h3>
         📊 Rekap Sementara
       </h3>
+
 
       <div class="rekap-grid">
 
@@ -1162,7 +1314,6 @@ function renderPolling(
   `;
 
 }
-
 
 /* ==================================================
    LOAD NAMA
