@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Polling IAI Grobogan</title>
+
+<style>
+*{
+  box-sizing:border-box;
+}
+
+html{
+  scroll-behavior:smooth;
+}
+
+body{
+  margin:0;
+  min-height:100vh;
+  font-family:"Segoe UI",Arial,sans-serif;
+  background:linear-gradient(135deg,#0f5132,#198754);
+  color:#333;
+  padding:20px 12px 40px;
+}
+
+.page{
+  width:100%;
+  max-width:520px;
+  margin:auto;
+}
+
+/* HEADER */
+.header{
+  background:rgba(255,255,255,.97);
+  border-radius:24px 24px 12px 12px;
+  padding:28px 22px 22px;
+  text-align:center;
+  box-shadow:0 12px 35px rgba(0,0,0,.20);
+  position:relative;
+  overflow:hidden;
+}
+
+.header::before{
+  content:"";
+  position:absolute;
+  top:0;
+  left:0;
+  width:100%;
+  height:6px;
+  background:linear-gradient(90deg,#0f5132,#198754,#20c997);
+}
+
+.logo{
+  width:90px;
+  height:90px;
+  object-fit:contain;
+  margin:5px auto 12px;
+  display:block;
+}
+
+.event-title{
+  margin:0;
+  color:#198754;
+  font-size:25px;
+  line-height:1.25;
+  font-weight:700;
+}
+
+.event-description{
+  margin:10px 0 0;
+  color:#666;
+  font-size:14px;
+  line-height:1.5;
+}
+
+/* INFO ACARA */
+.event-info{
+  margin-top:18px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.info-item{
+  background:#f1f8f4;
+  border-radius:12px;
+  padding:10px 12px;
+  font-size:14px;
+  text-align:left;
+}
+
+.info-item strong{
+  color:#198754;
+}
+
+/* FORM */
+.form-card{
+  background:#fff;
+  margin-top:14px;
+  padding:22px;
+  border-radius:16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.16);
+}
+
+.form-title{
+  text-align:center;
+  margin:0 0 16px;
+  color:#333;
+  font-size:18px;
+}
+
+label{
+  display:block;
+  margin:12px 0 6px;
+  font-weight:600;
+  font-size:14px;
+}
+
+input,
+select,
+button{
+  width:100%;
+  padding:13px 14px;
+  border-radius:11px;
+  font-size:15px;
+  font-family:inherit;
+}
+
+input,
+select{
+  border:1px solid #ccc;
+  background:#fff;
+  outline:none;
+}
+
+input:focus,
+select:focus{
+  border-color:#198754;
+  box-shadow:0 0 0 3px rgba(25,135,84,.12);
+}
+
+button{
+  margin-top:15px;
+  border:none;
+  background:#198754;
+  color:white;
+  font-weight:700;
+  cursor:pointer;
+  transition:.2s;
+}
+
+button:hover{
+  background:#146c43;
+}
+
+button:disabled{
+  background:#aaa;
+  cursor:not-allowed;
+}
+
+/* STATUS */
+.status{
+  display:none;
+  margin-top:15px;
+  padding:12px;
+  border-radius:10px;
+  font-size:14px;
+  text-align:center;
+}
+
+.status.success{
+  display:block;
+  background:#e9f7ef;
+  color:#146c43;
+}
+
+.status.error{
+  display:block;
+  background:#fdecec;
+  color:#b02a37;
+}
+
+/* REKAP */
+.rekap{
+  margin-top:14px;
+  background:#fff;
+  border-radius:16px;
+  padding:20px;
+  box-shadow:0 10px 30px rgba(0,0,0,.16);
+}
+
+.rekap h3{
+  margin:0 0 15px;
+  text-align:center;
+  font-size:18px;
+}
+
+.rekap-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+
+.rekap-box{
+  background:#f3f5f6;
+  border-radius:12px;
+  padding:14px;
+  text-align:center;
+}
+
+.rekap-box span{
+  display:block;
+  font-size:13px;
+  color:#666;
+}
+
+.rekap-box strong{
+  display:block;
+  margin-top:5px;
+  font-size:25px;
+}
+
+.hadir{
+  color:#198754;
+}
+
+.tidak{
+  color:#dc3545;
+}
+
+/* LOADING */
+.loading{
+  position:fixed;
+  inset:0;
+  background:rgba(255,255,255,.92);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  z-index:9999;
+}
+
+.loading-box{
+  text-align:center;
+  color:#198754;
+}
+
+.spinner{
+  width:42px;
+  height:42px;
+  border:4px solid #d9eee3;
+  border-top-color:#198754;
+  border-radius:50%;
+  animation:spin .8s linear infinite;
+  margin:0 auto 12px;
+}
+
+@keyframes spin{
+  to{
+    transform:rotate(360deg);
+  }
+}
+
+/* FOOTER */
+.footer{
+  text-align:center;
+  color:rgba(255,255,255,.8);
+  font-size:12px;
+  margin-top:18px;
+}
+
+/* RESPONSIVE */
+@media(max-width:400px){
+
+  body{
+    padding:12px 8px 30px;
+  }
+
+  .header{
+    padding:25px 17px 20px;
+  }
+
+  .event-title{
+    font-size:22px;
+  }
+
+  .form-card,
+  .rekap{
+    padding:17px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="loading" class="loading">
+  <div class="loading-box">
+    <div class="spinner"></div>
+    <div>Memuat data acara...</div>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- HEADER ACARA -->
+  <div class="header">
+
+    <img
+      id="logo"
+      class="logo"
+      src="https://i.ibb.co.com/5WWKSY0Z/Logo-IAI-Grobogan-b.png"
+      alt="Logo IAI Grobogan"
+    >
+
+    <h1 id="eventTitle" class="event-title">
+      Memuat acara...
+    </h1>
+
+    <p id="eventDescription" class="event-description"></p>
+
+    <div class="event-info">
+
+      <div id="tanggalBox" class="info-item">
+        📅 <strong>Tanggal:</strong>
+        <span id="eventDate">-</span>
+      </div>
+
+      <div id="waktuBox" class="info-item">
+        🕐 <strong>Waktu:</strong>
+        <span id="eventTime">-</span>
+      </div>
+
+      <div id="tempatBox" class="info-item">
+        📍 <strong>Tempat:</strong>
+        <span id="eventPlace">-</span>
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- FORM POLLING -->
+  <div class="form-card">
+
+    <h2 class="form-title">
+      📝 Konfirmasi Kehadiran
+    </h2>
+
+    <label for="namaInput">
+      Nama
+    </label>
+
+    <input
+      type="text"
+      id="namaInput"
+      list="namaList"
+      placeholder="Ketik nama Anda..."
+      autocomplete="off"
+    >
+
+    <datalist id="namaList"></datalist>
+
+
+    <label for="hadir">
+      Kehadiran
+    </label>
+
+    <select id="hadir">
+      <option value="">
+        -- Pilih Kehadiran --
+      </option>
+
+      <option value="Hadir">
+        Hadir
+      </option>
+
+      <option value="Tidak Hadir">
+        Tidak Hadir
+      </option>
+    </select>
+
+
+    <button
+      id="submitButton"
+      onclick="kirim()"
+    >
+      Kirim Konfirmasi
+    </button>
+
+    <div id="status" class="status"></div>
+
+  </div>
+
+
+  <!-- REKAP -->
+  <div class="rekap">
+
+    <h3>
+      📊 Rekap Sementara
+    </h3>
+
+    <div class="rekap-grid">
+
+      <div class="rekap-box">
+        <span>Hadir</span>
+        <strong id="jmlHadir" class="hadir">0</strong>
+      </div>
+
+      <div class="rekap-box">
+        <span>Tidak Hadir</span>
+        <strong id="jmlTidak" class="tidak">0</strong>
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <div class="footer">
+    Ikatan Apoteker Indonesia · PC IAI Grobogan
+  </div>
+
+</div>
+
+
+<script>
+
+/* =========================================================
+   KONFIGURASI API
+   ========================================================= */
+
+const API_URL =
+  "1Qq-vH7UtJeCJgNbwlGvb40ywQPFev2PG-WyB5xYttks";
+
+
+/* =========================================================
+   AMBIL ID EVENT DARI URL
+   ========================================================= */
+
+const params =
+  new URLSearchParams(window.location.search);
+
+const eventId =
+  params.get("event");
+
+
+/* =========================================================
+   DATA GLOBAL
+   ========================================================= */
+
+let eventData = null;
+let daftarNama = [];
+
+
+/* =========================================================
+   FUNGSI API
+   ========================================================= */
+
+async function apiRequest(action, extraParams = {}){
+
+  const query = new URLSearchParams();
+
+  query.set("action", action);
+
+  Object.keys(extraParams).forEach(function(key){
+
+    if(
+      extraParams[key] !== null &&
+      extraParams[key] !== undefined
+    ){
+      query.set(
+        key,
+        extraParams[key]
+      );
+    }
+
+  });
+
+  const url =
+    API_URL + "?" + query.toString();
+
+  const response =
+    await fetch(url);
+
+  if(!response.ok){
+
+    throw new Error(
+      "HTTP Error " + response.status
+    );
+
+  }
+
+  return await response.json();
+}
+
+
+/* =========================================================
+   LOAD EVENT
+   ========================================================= */
+
+async function loadEvent(){
+
+  if(!eventId){
+
+    showError(
+      "ID acara tidak ditemukan. Gunakan URL dengan ?event=ID_EVENT"
+    );
+
+    return;
+
+  }
+
+
+  try{
+
+    const data =
+      await apiRequest(
+        "event",
+        {
+          id_event:eventId
+        }
+      );
+
+
+    if(!data.success){
+
+      showError(
+        data.message ||
+        "Data acara tidak ditemukan."
+      );
+
+      return;
+
+    }
+
+
+    eventData =
+      data.event;
+
+
+    tampilkanEvent();
+
+
+    await loadNama();
+
+    await loadRekap();
+
+
+    document
+      .getElementById("loading")
+      .style.display = "none";
+
+
+  }catch(error){
+
+    console.error(error);
+
+    showError(
+      "Gagal menghubungkan ke server. Silakan coba lagi."
+    );
+
+  }
+
+}
+
+
+/* =========================================================
+   TAMPILKAN EVENT
+   ========================================================= */
+
+function tampilkanEvent(){
+
+  document
+    .getElementById("eventTitle")
+    .textContent =
+      eventData.JUDUL || "Polling IAI Grobogan";
+
+
+  document
+    .getElementById("eventDate")
+    .textContent =
+      eventData.TANGGAL || "-";
+
+
+  document
+    .getElementById("eventTime")
+    .textContent =
+      eventData.WAKTU || "-";
+
+
+  document
+    .getElementById("eventPlace")
+    .textContent =
+      eventData.TEMPAT || "-";
+
+
+  document
+    .getElementById("eventDescription")
+    .textContent =
+      eventData.DESKRIPSI || "";
+
+
+  /*
+   * LOGO
+   *
+   * Jika kolom LOGO ada di EVENT,
+   * gunakan logo dari Google Sheet.
+   *
+   * Jika kosong, gunakan logo default.
+   */
+
+  if(eventData.LOGO){
+
+    document
+      .getElementById("logo")
+      .src =
+        eventData.LOGO;
+
+  }
+
+
+  /*
+   * TAMPIL_TEMPAT
+   */
+
+  const tampilTempat =
+    String(
+      eventData.TAMPIL_TEMPAT || "YA"
+    ).toUpperCase();
+
+
+  if(
+    tampilTempat === "TIDAK" ||
+    tampilTempat === "NO"
+  ){
+
+    document
+      .getElementById("tempatBox")
+      .style.display =
+        "none";
+
+  }
+
+
+  /*
+   * TAMPIL WAKTU
+   */
+
+  const tampilWaktu =
+    String(
+      eventData.TAMPIL_WAKTU || "YA"
+    ).toUpperCase();
+
+
+  if(
+    tampilWaktu === "TIDAK" ||
+    tampilWaktu === "NO"
+  ){
+
+    document
+      .getElementById("waktuBox")
+      .style.display =
+        "none";
+
+  }
+
+
+  /*
+   * TAMPIL TANGGAL
+   */
+
+  const tampilTanggal =
+    String(
+      eventData.TAMPIL_TANGGAL || "YA"
+    ).toUpperCase();
+
+
+  if(
+    tampilTanggal === "TIDAK" ||
+    tampilTanggal === "NO"
+  ){
+
+    document
+      .getElementById("tanggalBox")
+      .style.display =
+        "none";
+
+  }
+
+}
+
+
+/* =========================================================
+   LOAD DAFTAR NAMA
+   ========================================================= */
+
+async function loadNama(){
+
+  try{
+
+    const data =
+      await apiRequest(
+        "nama",
+        {
+          id_event:eventId
+        }
+      );
+
+
+    if(!data.success){
+
+      console.error(
+        data.message
+      );
+
+      return;
+
+    }
+
+
+    daftarNama =
+      data.data || [];
+
+
+    const datalist =
+      document.getElementById(
+        "namaList"
+      );
+
+
+    datalist.innerHTML = "";
+
+
+    daftarNama.forEach(
+      function(nama){
+
+        const option =
+          document.createElement(
+            "option"
+          );
+
+        option.value =
+          nama;
+
+        datalist.appendChild(
+          option
+        );
+
+      }
+    );
+
+
+  }catch(error){
+
+    console.error(
+      "Gagal load nama:",
+      error
+    );
+
+  }
+
+}
+
+
+/* =========================================================
+   LOAD REKAP
+   ========================================================= */
+
+async function loadRekap(){
+
+  try{
+
+    const data =
+      await apiRequest(
+        "rekap",
+        {
+          id_event:eventId
+        }
+      );
+
+
+    if(!data.success){
+
+      return;
+
+    }
+
+
+    document
+      .getElementById("jmlHadir")
+      .textContent =
+        data.hadir || 0;
+
+
+    document
+      .getElementById("jmlTidak")
+      .textContent =
+        data.tidak || 0;
+
+
+  }catch(error){
+
+    console.error(
+      "Gagal load rekap:",
+      error
+    );
+
+  }
+
+}
+
+
+/* =========================================================
+   SUBMIT POLLING
+   ========================================================= */
+
+async function kirim(){
+
+  const nama =
+    document
+      .getElementById("namaInput")
+      .value
+      .trim();
+
+
+  const hadir =
+    document
+      .getElementById("hadir")
+      .value;
+
+
+  if(!nama){
+
+    tampilStatus(
+      "Nama belum diisi.",
+      "error"
+    );
+
+    return;
+
+  }
+
+
+  if(!daftarNama.includes(nama)){
+
+    tampilStatus(
+      "Nama tidak ditemukan dalam daftar.",
+      "error"
+    );
+
+    return;
+
+  }
+
+
+  if(!hadir){
+
+    tampilStatus(
+      "Silakan pilih kehadiran.",
+      "error"
+    );
+
+    return;
+
+  }
+
+
+  const button =
+    document.getElementById(
+      "submitButton"
+    );
+
+
+  button.disabled = true;
+
+  button.textContent =
+    "Mengirim...";
+
+
+  try{
+
+    /*
+     * Kirim data ke Apps Script
+     */
+
+    const data =
+      await apiRequest(
+        "submit",
+        {
+          id_event:eventId,
+          nama:nama,
+          hadir:hadir
+        }
+      );
+
+
+    if(!data.success){
+
+      tampilStatus(
+        data.message ||
+        "Gagal menyimpan data.",
+        "error"
+      );
+
+      return;
+
+    }
+
+
+    tampilStatus(
+      data.message ||
+      "Konfirmasi berhasil disimpan.",
+      "success"
+    );
+
+
+    document
+      .getElementById("namaInput")
+      .value = "";
+
+
+    document
+      .getElementById("hadir")
+      .value = "";
+
+
+    await loadRekap();
+
+
+  }catch(error){
+
+    console.error(error);
+
+    tampilStatus(
+      "Terjadi kesalahan saat mengirim data.",
+      "error"
+    );
+
+  }finally{
+
+    button.disabled = false;
+
+    button.textContent =
+      "Kirim Konfirmasi";
+
+  }
+
+}
+
+
+/* =========================================================
+   STATUS MESSAGE
+   ========================================================= */
+
+function tampilStatus(
+  message,
+  type
+){
+
+  const status =
+    document.getElementById(
+      "status"
+    );
+
+
+  status.textContent =
+    message;
+
+
+  status.className =
+    "status " + type;
+
+
+  status.scrollIntoView({
+    behavior:"smooth",
+    block:"nearest"
+  });
+
+}
+
+
+/* =========================================================
+   ERROR HALAMAN
+   ========================================================= */
+
+function showError(message){
+
+  document
+    .getElementById("loading")
+    .style.display =
+      "none";
+
+
+  document
+    .getElementById("eventTitle")
+    .textContent =
+      "Polling Tidak Dapat Dibuka";
+
+
+  document
+    .getElementById("eventDescription")
+    .textContent =
+      message;
+
+
+  document
+    .querySelector(".form-card")
+    .style.display =
+      "none";
+
+
+  document
+    .querySelector(".rekap")
+    .style.display =
+      "none";
+
+}
+
+
+/* =========================================================
+   START
+   ========================================================= */
+
+loadEvent();
+
+</script>
+
+</body>
+</html>
