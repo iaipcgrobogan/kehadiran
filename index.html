@@ -270,6 +270,74 @@ body{
 
 }
 
+/* ==================================================
+   BADGE STATUS POLLING
+================================================== */
+
+.event-header{
+
+  display:flex;
+
+  justify-content:space-between;
+
+  align-items:flex-start;
+
+  gap:10px;
+
+}
+
+
+.event-status{
+
+  flex-shrink:0;
+
+  padding:6px 10px;
+
+  border-radius:20px;
+
+  font-size:12px;
+
+  font-weight:700;
+
+}
+
+
+.status-open{
+
+  background:#e8f7ef;
+
+  color:#198754;
+
+}
+
+
+.status-closed{
+
+  background:#fdecec;
+
+  color:#dc3545;
+
+}
+
+
+/* Tombol bagikan */
+
+.share-btn{
+
+  background:#eef6f2;
+
+  color:#198754;
+
+  margin-top:10px;
+
+}
+
+
+.share-btn:hover{
+
+  background:#dcefe6;
+
+}
 
 /* ==================================================
    POLLING PAGE
@@ -751,20 +819,47 @@ async function loadEvents(){
     ){
 
       throw new Error(
-        result.message
+        result.message ||
+        'Gagal memuat acara.'
       );
 
     }
 
 
+    let events =
+      result.data || [];
+
+
+    /* ==================================================
+       URUTKAN BERDASARKAN TANGGAL
+       Acara terdekat berada paling atas
+    ================================================== */
+
+    events.sort(
+      function(a,b){
+
+        return (
+          parseTanggal(a.TANGGAL)
+          -
+          parseTanggal(b.TANGGAL)
+        );
+
+      }
+    );
+
+
     if(
-      result.data.length === 0
+      events.length === 0
     ){
 
       app.innerHTML = `
+
         <div class="loading">
+
           📭 Belum ada acara yang tersedia.
+
         </div>
+
       `;
 
       return;
@@ -776,32 +871,29 @@ async function loadEvents(){
       '<div class="event-grid">';
 
 
-    result.data.forEach(
+    events.forEach(
       function(event){
 
+        const idEvent =
+          String(
+            event.ID_EVENT || ''
+          ).trim();
+
+
+        const judul =
+          event.JUDUL || 'Tanpa Judul';
+
+
         const tanggal =
-  event.TANGGAL || '';
+          event.TANGGAL || '';
 
-const waktu =
-  event.WAKTU || '';
 
-const tempat =
-  event.TEMPAT || '';
+        const waktu =
+          event.WAKTU || '';
 
-const tampilTanggal =
-  String(
-    event.TAMPIL_TANGGAL || 'YA'
-  ).toUpperCase() === 'YA';
 
-const tampilWaktu =
-  String(
-    event.TAMPIL_WAKTU || 'YA'
-  ).toUpperCase() === 'YA';
-
-const tampilTempat =
-  String(
-    event.TAMPIL_TEMPAT || 'YA'
-  ).toUpperCase() === 'YA';
+        const tempat =
+          event.TEMPAT || '';
 
 
         const deskripsi =
@@ -812,91 +904,263 @@ const tampilTempat =
           event.LOGO || '';
 
 
+        /* ==================================================
+           TAMPIL / SEMBUNYI
+        ================================================== */
+
+        const tampilTanggal =
+          String(
+            event.TAMPIL_TANGGAL || 'YA'
+          ).toUpperCase() === 'YA';
+
+
+        const tampilWaktu =
+          String(
+            event.TAMPIL_WAKTU || 'YA'
+          ).toUpperCase() === 'YA';
+
+
+        const tampilTempat =
+          String(
+            event.TAMPIL_TEMPAT || 'YA'
+          ).toUpperCase() === 'YA';
+
+
+        /* ==================================================
+           STATUS POLLING
+        ================================================== */
+
+        const status =
+          getStatusPolling(
+            event
+          );
+
+
+        const pollingDibuka =
+          status === 'DIBUKA';
+
+
+        /* ==================================================
+           URL OTOMATIS
+        ================================================== */
+
+        const pollingUrl =
+          window.location.origin +
+          window.location.pathname +
+          '?event=' +
+          encodeURIComponent(
+            idEvent
+          );
+
+
+        /* ==================================================
+           STATUS BADGE
+        ================================================== */
+
+        const statusBadge =
+          pollingDibuka
+
+          ?
+
+          `
+          <span class="event-status status-open">
+            🟢 Polling Dibuka
+          </span>
+          `
+
+          :
+
+          `
+          <span class="event-status status-closed">
+            🔴 Polling Ditutup
+          </span>
+          `;
+
+
+        /* ==================================================
+           LOGO
+        ================================================== */
+
+        let logoHtml = '';
+
+        if(
+          logo &&
+          logo !== 'URL' &&
+          /^https?:\/\//i.test(logo)
+        ){
+
+          logoHtml = `
+
+            <img
+              src="${escapeHtml(logo)}"
+              class="logo"
+              onerror="
+                this.style.display='none';
+              "
+              alt=""
+            >
+
+          `;
+
+        }
+
+
+        /* ==================================================
+           INFORMASI ACARA
+        ================================================== */
+
+        let infoHtml = '';
+
+
+        if(
+          tampilTanggal &&
+          tanggal
+        ){
+
+          infoHtml += `
+
+            <div class="event-info">
+
+              📅 ${escapeHtml(tanggal)}
+
+            </div>
+
+          `;
+
+        }
+
+
+        if(
+          tampilWaktu &&
+          waktu &&
+          waktu !== '-'
+        ){
+
+          infoHtml += `
+
+            <div class="event-info">
+
+              🕐 ${escapeHtml(waktu)}
+
+            </div>
+
+          `;
+
+        }
+
+
+        if(
+          tampilTempat &&
+          tempat &&
+          tempat !== '-'
+        ){
+
+          infoHtml += `
+
+            <div class="event-info">
+
+              📍 ${escapeHtml(tempat)}
+
+            </div>
+
+          `;
+
+        }
+
+
+        /* ==================================================
+           DESKRIPSI
+        ================================================== */
+
+        let descriptionHtml = '';
+
+
+        if(
+          deskripsi
+        ){
+
+          descriptionHtml = `
+
+            <div class="event-description">
+
+              ${escapeHtml(
+                deskripsi
+              )}
+
+            </div>
+
+          `;
+
+        }
+
+
+        /* ==================================================
+           HTML CARD
+        ================================================== */
+
         html += `
 
           <div class="event-card">
 
-            <div class="event-icon">
-              📋
+
+            <div class="event-header">
+
+              <div class="event-icon">
+
+                📋
+
+              </div>
+
+              ${statusBadge}
+
             </div>
 
-            ${
-              logo
-              ?
-              `<img
-                src="${escapeHtml(logo)}"
-                class="logo"
-              >`
-              :
-              ''
-            }
+
+            ${logoHtml}
+
 
             <h2>
+
               ${escapeHtml(
-                event.JUDUL
+                judul
               )}
+
             </h2>
 
-            ${
-              tampilTanggal && tanggal
-              ?
-              `
-              <div class="event-info">
-                📅 ${escapeHtml(tanggal)}
-              </div>
-              `
-              :
-              ''
-            }
 
-            ${
-              tampilWaktu &&
-              waktu &&
-              waktu !== '-'
-              ?
-              `
-              <div class="event-info">
-                🕐 ${escapeHtml(waktu)}
-              </div>
-              `
-              :
-              ''
-            }
+            ${infoHtml}
 
-            ${
-               tampilTempat &&
-              tempat &&
-              tempat !== '-'
-              ?
-              `
-              <div class="event-info">
-                📍 ${escapeHtml(tempat)}
-              </div>
-              `
-              :
-              ''
-            }
 
-            ${
-              deskripsi
-              ?
-              `
-              <div class="event-description">
-                ${escapeHtml(deskripsi)}
-              </div>
-              `
-              :
-              ''
-            }
+            ${descriptionHtml}
+
 
             <a
               class="btn"
               href="?event=${encodeURIComponent(
-                event.ID_EVENT
+                idEvent
               )}"
             >
+
               Buka Polling →
+
             </a>
+
+
+            <button
+              type="button"
+              class="btn share-btn"
+              onclick="
+                shareEvent(
+                  '${escapeJs(idEvent)}',
+                  '${escapeJs(judul)}'
+                )
+              "
+            >
+
+              🔗 Bagikan Acara
+
+            </button>
+
 
           </div>
 
@@ -936,7 +1200,278 @@ const tampilTempat =
 
 }
 
+/* ==================================================
+   STATUS POLLING
+================================================== */
 
+function getStatusPolling(event){
+
+  /*
+   * Jika Apps Script sudah mengirim
+   * STATUS_AKTUAL, gunakan itu.
+   */
+
+  if(
+    event.STATUS_AKTUAL
+  ){
+
+    return String(
+      event.STATUS_AKTUAL
+    )
+    .trim()
+    .toUpperCase();
+
+  }
+
+
+  /*
+   * Jika belum ada STATUS_AKTUAL,
+   * gunakan STATUS dari EVENT.
+   */
+
+  if(
+    event.STATUS
+  ){
+
+    return String(
+      event.STATUS
+    )
+    .trim()
+    .toUpperCase();
+
+  }
+
+
+  /*
+   * Default
+   */
+
+  return 'DITUTUP';
+
+}
+
+/* ==================================================
+   PARSE TANGGAL
+================================================== */
+
+function parseTanggal(value){
+
+  if(!value){
+
+    return 9999999999999;
+
+  }
+
+
+  const text =
+    String(value)
+      .trim();
+
+
+  /*
+   * Format:
+   * 11 April 2026
+   */
+
+  const bulan = {
+
+    januari:0,
+    februari:1,
+    maret:2,
+    april:3,
+    mei:4,
+    juni:5,
+    juli:6,
+    agustus:7,
+    september:8,
+    oktober:9,
+    november:10,
+    desember:11
+
+  };
+
+
+  let match =
+    text.match(
+      /^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/
+    );
+
+
+  if(match){
+
+    const hari =
+      Number(
+        match[1]
+      );
+
+
+    const namaBulan =
+      match[2].toLowerCase();
+
+
+    const tahun =
+      Number(
+        match[3]
+      );
+
+
+    if(
+      bulan[namaBulan] !== undefined
+    ){
+
+      return new Date(
+        tahun,
+        bulan[namaBulan],
+        hari
+      ).getTime();
+
+    }
+
+  }
+
+
+  /*
+   * Format:
+   * 11/04/2026
+   */
+
+  match =
+    text.match(
+      /^(\d{1,2})\/(\d{1,2})\/(\d{4})/
+    );
+
+
+  if(match){
+
+    return new Date(
+
+      Number(match[3]),
+
+      Number(match[2]) - 1,
+
+      Number(match[1])
+
+    ).getTime();
+
+  }
+
+
+  /*
+   * Format tanggal standar
+   */
+
+  const date =
+    new Date(value);
+
+
+  if(
+    !isNaN(
+      date.getTime()
+    )
+  ){
+
+    return date.getTime();
+
+  }
+
+
+  return 9999999999999;
+
+}
+
+/* ==================================================
+   BAGIKAN ACARA
+================================================== */
+
+async function shareEvent(
+  idEvent,
+  judul
+){
+
+  const url =
+    window.location.origin +
+    window.location.pathname +
+    '?event=' +
+    encodeURIComponent(
+      idEvent
+    );
+
+
+  /*
+   * HP / browser yang mendukung
+   * Web Share
+   */
+
+  if(
+    navigator.share
+  ){
+
+    try{
+
+      await navigator.share({
+
+        title:
+          judul,
+
+        text:
+          'Konfirmasi kehadiran: ' +
+          judul,
+
+        url:
+          url
+
+      });
+
+      return;
+
+    }catch(error){
+
+      /*
+       * User membatalkan share.
+       */
+
+      if(
+        error.name ===
+        'AbortError'
+      ){
+
+        return;
+
+      }
+
+    }
+
+  }
+
+
+  /*
+   * Browser tidak mendukung
+   * Web Share → salin URL
+   */
+
+  try{
+
+    await navigator.clipboard.writeText(
+      url
+    );
+
+
+    alert(
+      'URL polling berhasil disalin. Silakan bagikan kepada anggota.'
+    );
+
+
+  }catch(error){
+
+    window.prompt(
+      'Silakan salin URL polling berikut:',
+      url
+    );
+
+  }
+
+}
+  
 /* ==================================================
    HALAMAN POLLING
 ================================================== */
@@ -1612,6 +2147,34 @@ if(eventId){
 }else{
 
   loadEvents();
+
+}
+
+/* ==================================================
+   ESCAPE JAVASCRIPT
+================================================== */
+
+function escapeJs(value){
+
+  return String(
+    value || ''
+  )
+  .replace(
+    /\\/g,
+    '\\\\'
+  )
+  .replace(
+    /'/g,
+    "\\'"
+  )
+  .replace(
+    /\r/g,
+    '\\r'
+  )
+  .replace(
+    /\n/g,
+    '\\n'
+  );
 
 }
 
