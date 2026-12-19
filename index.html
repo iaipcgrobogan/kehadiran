@@ -751,8 +751,62 @@ select{
    API
 ================================================== */
 
-const API_URL =
-  "https://script.google.com/macros/s/AKfycbzQJl6ixktTvRMz1F4rXiyEWHfAWP6O6U8divvmlH8gSD1oLBjiqlET6wq6ikI1F0XflQ/exec";
+// =================================================
+// KONFIGURASI SUPABASE POLLING
+// =================================================
+
+const SUPABASE_URL = "https://benuawmjmfoijioheeil.supabase.co";
+
+const SUPABASE_ANON_KEY = "sb_publishable_IA5IlDh-63orGo4Ws2xDJg_IavfKKUW";
+
+const POLLING_API_URL =
+  SUPABASE_URL + "/functions/v1/polling-api";
+
+
+// =================================================
+// FUNGSI KOMUNIKASI KE SUPABASE
+// =================================================
+
+async function pollingApi(action, payload = {}) {
+
+  try {
+
+    const response = await fetch(POLLING_API_URL, {
+
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_ANON_KEY,
+        "Authorization": "Bearer " + SUPABASE_ANON_KEY
+      },
+
+      body: JSON.stringify({
+        action: action,
+        ...payload
+      })
+
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.message || "Permintaan ke Supabase gagal."
+      );
+    }
+
+    return result;
+
+  } catch (error) {
+
+    console.error("POLLING API ERROR:", error);
+
+    throw error;
+
+  }
+
+}
 
 
 /* ==================================================
