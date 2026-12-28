@@ -188,7 +188,7 @@
 
     async function loadEvents() {
       try {
-        const result = await pollingApi("events");
+        const result = await pollingApi("daftar_event");
         const events = Array.isArray(result.data) ? result.data : [];
 
         events.sort((a, b) =>
