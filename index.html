@@ -65,42 +65,49 @@
        KOMUNIKASI KE EDGE FUNCTION POLLING
     ===================================================== */
 
-    async function pollingApi(action, payload = {}) {
-  const response = await fetch(POLLING_API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "apikey": SUPABASE_ANON_KEY
-    },
-    body: JSON.stringify({
-      action,
-      ...payload
-    })
-  });
-
-  let result;
-
+    
+async function pollingApi(action, payload = {}) {
   try {
-    result = await response.json();
-  } catch {
-    throw new Error("Respons server bukan JSON yang valid.");
-  }
+    console.log("[POLLING API] Mengirim action:", action);
 
-  if (!response.ok) {
-    throw new Error(
-      result.message ||
-      result.error ||
-      "Permintaan ke server polling gagal."
-    );
-  }
+    const response = await fetch(POLLING_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_ANON_KEY
+      },
+      body: JSON.stringify({
+        action,
+        ...payload
+      })
+    });
 
-  if (result.success === false) {
-    throw new Error(
-      result.message || "Permintaan tidak berhasil."
-    );
-  }
+    console.log("[POLLING API] HTTP Status:", response.status);
 
-  return result;
+    const result = await response.json();
+
+    console.log("[POLLING API] Respons:", result);
+
+    if (!response.ok) {
+      throw new Error(
+        result.message ||
+        result.error ||
+        `Permintaan gagal. HTTP ${response.status}`
+      );
+    }
+
+    if (result.success === false) {
+      throw new Error(
+        result.message || "Permintaan tidak berhasil."
+      );
+    }
+
+    return result;
+
+  } catch (error) {
+    console.error("[POLLING API ERROR]", error);
+    throw error;
+  }
 }
 
     /* =====================================================
