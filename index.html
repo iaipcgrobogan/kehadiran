@@ -192,24 +192,39 @@ async function pollingApi(action, payload = {}) {
        DAFTAR EVENT POLLING
     ===================================================== */
 
-    async function loadEvents() {
-      try {
-        const result = await pollingApi("daftar_event");
-        const events = Array.isArray(result.data) ? result.data : [];
+    
+async function loadEvents() {
+  try {
+    const result = await pollingApi("daftar_event");
 
-        
-let events = Array.isArray(result.data) ? result.data : [];
+    // Ambil data kegiatan
+    let events = Array.isArray(result.data) ? result.data : [];
 
-// Urutkan berdasarkan tanggal kegiatan
-events.sort((a, b) =>
-  parseTanggal(field(a, "TANGGAL", "tanggal")) -
-  parseTanggal(field(b, "TANGGAL", "tanggal"))
-);
+    // Urutkan berdasarkan tanggal kegiatan
+    events.sort((a, b) =>
+      parseTanggal(field(a, "TANGGAL", "tanggal")) -
+      parseTanggal(field(b, "TANGGAL", "tanggal"))
+    );
 
-// Tampilkan hanya kegiatan dengan status POLLING DIBUKA
-events = events.filter(event =>
-  getStatusPolling(event) === "DIBUKA"
-);
+    // Hanya tampilkan kegiatan yang benar-benar dibuka
+    events = events.filter(event =>
+      getStatusPolling(event) === "DIBUKA"
+    );
+
+    if (!events.length) {
+      app.innerHTML = `
+        <section class="page-heading">
+          <div class="eyebrow">Informasi Kegiatan</div>
+          <h1>Polling PC IAI Grobogan</h1>
+          <p>Pilih kegiatan untuk melakukan konfirmasi kehadiran.</p>
+        </section>
+        <div class="notice">
+          Saat ini belum ada kegiatan polling yang dibuka.
+          Silakan kembali lagi untuk melihat kegiatan berikutnya.
+        </div>
+      `;
+      return;
+    }
 
 
         if (!events.length) {
