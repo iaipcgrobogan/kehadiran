@@ -66,43 +66,42 @@
     ===================================================== */
 
     async function pollingApi(action, payload = {}) {
-      const response = await fetch(POLLING_API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": SUPABASE_ANON_KEY,
-          "Authorization": "Bearer " + SUPABASE_ANON_KEY
-        },
-        body: JSON.stringify({
-          action,
-          ...payload
-        })
-      });
+  const response = await fetch(POLLING_API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_ANON_KEY
+    },
+    body: JSON.stringify({
+      action,
+      ...payload
+    })
+  });
 
-      let result;
+  let result;
 
-      try {
-        result = await response.json();
-      } catch {
-        throw new Error("Respons server bukan JSON yang valid.");
-      }
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("Respons server bukan JSON yang valid.");
+  }
 
-      if (!response.ok) {
-        throw new Error(
-          result.message ||
-          result.error ||
-          "Permintaan ke server polling gagal."
-        );
-      }
+  if (!response.ok) {
+    throw new Error(
+      result.message ||
+      result.error ||
+      "Permintaan ke server polling gagal."
+    );
+  }
 
-      if (result.success === false) {
-        throw new Error(
-          result.message || "Permintaan tidak berhasil."
-        );
-      }
+  if (result.success === false) {
+    throw new Error(
+      result.message || "Permintaan tidak berhasil."
+    );
+  }
 
-      return result;
-    }
+  return result;
+}
 
     /* =====================================================
        UTILITAS
