@@ -508,46 +508,131 @@ Silakan kembali lagi untuk melihat kegiatan berikutnya.
        DAFTAR NAMA PESERTA
     ===================================================== */
 
-    async function loadNama() {
-  try {
-    const result = await pollingApi("nama", {
-      id_event: eventId
+    /* =====================================================
+   AUTOCOMPLETE / PENCARIAN NAMA PESERTA
+===================================================== */
+
+function pasangAutocompleteNama() {
+  const input = document.getElementById("namaInput");
+  const suggestions = document.getElementById("namaSuggestions");
+
+  if (!input || !suggestions) return;
+
+  let activeIndex = -1;
+
+  function sembunyikanSaran() {
+    suggestions.hidden = true;
+    suggestions.innerHTML = "";
+    activeIndex = -1;
+  }
+
+  function tampilkanSaran() {
+    const keyword = input.value.trim().toLocaleLowerCase("id-ID");
+
+    suggestions.innerHTML = "";
+    activeIndex = -1;
+
+    if (keyword.length < 2) {
+      sembunyikanSaran();
+      return;
+    }
+
+    const hasil = daftarNamaPolling
+      .filter(nama =>
+        nama.toLocaleLowerCase("id-ID").includes(keyword)
+      )
+      .slice(0, 10);
+
+    suggestions.hidden = false;
+
+    if (!hasil.length) {
+      suggestions.innerHTML = `
+        <div class="nama-suggestion-empty">
+          Nama tidak ditemukan. Periksa kembali penulisan nama Anda.
+        </div>
+      `;
+      return;
+    }
+
+    hasil.forEach((nama, index) => {
+      const item = document.createElement("button");
+
+      item.type = "button";
+      item.className = "nama-suggestion-item";
+      item.textContent = nama;
+
+      item.addEventListener("mousedown", function(e) {
+        e.preventDefault();
+
+        input.value = nama;
+        sembunyikanSaran();
+        input.focus();
+      });
+
+      suggestions.appendChild(item);
     });
+  }
 
-    const rows = Array.isArray(result.data)
-      ? result.data
-      : [];
+  input.addEventListener("input", tampilkanSaran);
 
-    // Ambil nama dari respons API
-    const daftar = rows
-      .map(item => {
-        return typeof item === "string"
-          ? item
-          : field(item, "NAMA", "nama", "nama_peserta");
-      })
-      .map(nama => String(nama || "").trim())
-      .filter(nama => nama !== "");
+  input.addEventListener("focus", function() {
+    tampilkanSaran();
+  });
 
-    // Hilangkan nama yang duplikat
-    daftarNamaPolling = [
-      ...new Map(
-        daftar.map(nama => [
-          nama.toLocaleLowerCase("id-ID"),
-          nama
-        ])
-      ).values()
-    ];
-
-    console.log(
-      "Jumlah nama peserta tersedia:",
-      daftarNamaPolling.length
+  input.addEventListener("keydown", function(e) {
+    const items = suggestions.querySelectorAll(
+      ".nama-suggestion-item"
     );
 
-    pasangAutocompleteNama();
+    if (suggestions.hidden || !items.length) {
+      if (e.key === "Escape") {
+        sembunyikanSaran();
+      }
+      return;
+    }
 
-  } catch (error) {
-    console.error("Gagal memuat nama peserta:", error);
-  }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+
+      activeIndex = Math.min(
+        activeIndex + 1,
+        items.length - 1
+      );
+
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+
+      activeIndex = Math.max(
+        activeIndex - 1,
+        0
+      );
+
+    } else if (e.key === "Enter") {
+      if (activeIndex >= 0) {
+        e.preventDefault();
+        items[activeIndex].click();
+      }
+      return;
+
+    } else if (e.key === "Escape") {
+      sembunyikanSaran();
+      return;
+    }
+
+    items.forEach((item, index) => {
+      item.style.background =
+        index === activeIndex ? "#fcecef" : "#ffffff";
+
+      item.style.color =
+        index === activeIndex ? "#80152b" : "#263449";
+    });
+  });
+
+  input.addEventListener("blur", function() {
+    setTimeout(() => {
+      sembunyikanSaran();
+    }, 150);
+  });
 }
     /* =====================================================
        KIRIM KONFIRMASI
@@ -558,14 +643,31 @@ Silakan kembali lagi untuk melihat kegiatan berikutnya.
       const hadirInput = document.getElementById("hadirInput");
       const button = document.getElementById("submitButton");
 
-      const nama = namaInput?.value.trim();
-      const hadir = hadirInput?.value;
+      const namaInputValue = namaInput?.value.trim();
+const hadir = hadirInput?.value;
 
-      if (!nama) {
-        showMessage("Nama peserta harus diisi.", false);
-        namaInput?.focus();
-        return;
-      }
+const namaTerdaftar = daftarNamaPolling.find(nama =>
+  nama.toLocaleLowerCase("id-ID") ===
+  String(namaInputValue || "").toLocaleLowerCase("id-ID")
+);
+
+const nama = namaTerdaftar || "";
+
+      if (!namaInputValue) {
+  showMessage("Nama peserta harus diisi.", false);
+  namaInput?.focus();
+  return;
+}
+
+if (!nama) {
+  showMessage(
+    "Nama tidak ditemukan dalam daftar peserta kegiatan. Silakan pilih nama yang tersedia.",
+    false
+  );
+
+  namaInput?.focus();
+  return;
+}
 
       if (!hadir) {
         showMessage("Silakan pilih status kehadiran.", false);
