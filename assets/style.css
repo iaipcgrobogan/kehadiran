@@ -33,7 +33,7 @@ body {
       rgba(238, 240, 243, .48),
       rgba(238, 240, 243, .58)
     ),
-    url("./background.png");
+    url("./assets/background.png");
   background-position: center center;
   background-size: cover;
   background-repeat: no-repeat;
