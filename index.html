@@ -197,10 +197,20 @@ async function pollingApi(action, payload = {}) {
         const result = await pollingApi("daftar_event");
         const events = Array.isArray(result.data) ? result.data : [];
 
-        events.sort((a, b) =>
-          parseTanggal(field(a, "TANGGAL", "tanggal")) -
-          parseTanggal(field(b, "TANGGAL", "tanggal"))
-        );
+        
+let events = Array.isArray(result.data) ? result.data : [];
+
+// Urutkan berdasarkan tanggal kegiatan
+events.sort((a, b) =>
+  parseTanggal(field(a, "TANGGAL", "tanggal")) -
+  parseTanggal(field(b, "TANGGAL", "tanggal"))
+);
+
+// Tampilkan hanya kegiatan dengan status POLLING DIBUKA
+events = events.filter(event =>
+  getStatusPolling(event) === "DIBUKA"
+);
+
 
         if (!events.length) {
           app.innerHTML = `
@@ -210,7 +220,8 @@ async function pollingApi(action, payload = {}) {
               <p>Pilih kegiatan untuk melakukan konfirmasi kehadiran.</p>
             </section>
             <div class="notice">
-              Belum ada kegiatan polling yang tersedia saat ini.
+              Saat ini belum ada kegiatan polling yang dibuka.
+Silakan kembali lagi untuk melihat kegiatan berikutnya.
             </div>
           `;
           return;
