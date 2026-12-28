@@ -504,11 +504,57 @@ Silakan kembali lagi untuk melihat kegiatan berikutnya.
       `;
     }
 
-    /* =====================================================
-       DAFTAR NAMA PESERTA
-    ===================================================== */
+    
+/* =====================================================
+   DAFTAR NAMA PESERTA
+===================================================== */
 
-    /* =====================================================
+async function loadNama() {
+  try {
+    const result = await pollingApi("nama", {
+      id_event: eventId
+    });
+
+    const rows = Array.isArray(result.data)
+      ? result.data
+      : [];
+
+    // Ambil nama peserta dari respons API
+    const daftar = rows
+      .map(item => {
+        return typeof item === "string"
+          ? item
+          : field(item, "NAMA", "nama", "nama_peserta");
+      })
+      .map(nama => String(nama || "").trim())
+      .filter(nama => nama !== "");
+
+    // Hilangkan nama duplikat
+    daftarNamaPolling = [
+      ...new Map(
+        daftar.map(nama => [
+          nama.toLocaleLowerCase("id-ID"),
+          nama
+        ])
+      ).values()
+    ];
+
+    console.log(
+      "[POLLING] Jumlah nama peserta:",
+      daftarNamaPolling.length
+    );
+
+    // Aktifkan pencarian nama
+    pasangAutocompleteNama();
+
+  } catch (error) {
+    console.error("Gagal memuat nama peserta:", error);
+    throw error;
+  }
+}
+
+
+/* =====================================================
    AUTOCOMPLETE / PENCARIAN NAMA PESERTA
 ===================================================== */
 
@@ -524,6 +570,12 @@ function pasangAutocompleteNama() {
     suggestions.hidden = true;
     suggestions.innerHTML = "";
     activeIndex = -1;
+  }
+
+  function pilihNama(nama) {
+    input.value = nama;
+    sembunyikanSaran();
+    input.focus();
   }
 
   function tampilkanSaran() {
@@ -554,7 +606,7 @@ function pasangAutocompleteNama() {
       return;
     }
 
-    hasil.forEach((nama, index) => {
+    hasil.forEach(nama => {
       const item = document.createElement("button");
 
       item.type = "button";
@@ -563,10 +615,10 @@ function pasangAutocompleteNama() {
 
       item.addEventListener("mousedown", function(e) {
         e.preventDefault();
+      });
 
-        input.value = nama;
-        sembunyikanSaran();
-        input.focus();
+      item.addEventListener("click", function() {
+        pilihNama(nama);
       });
 
       suggestions.appendChild(item);
@@ -575,9 +627,7 @@ function pasangAutocompleteNama() {
 
   input.addEventListener("input", tampilkanSaran);
 
-  input.addEventListener("focus", function() {
-    tampilkanSaran();
-  });
+  input.addEventListener("focus", tampilkanSaran);
 
   input.addEventListener("keydown", function(e) {
     const items = suggestions.querySelectorAll(
@@ -585,32 +635,22 @@ function pasangAutocompleteNama() {
     );
 
     if (suggestions.hidden || !items.length) {
-      if (e.key === "Escape") {
-        sembunyikanSaran();
-      }
+      if (e.key === "Escape") sembunyikanSaran();
       return;
     }
 
     if (e.key === "ArrowDown") {
       e.preventDefault();
-
-      activeIndex = Math.min(
-        activeIndex + 1,
-        items.length - 1
-      );
+      activeIndex = Math.min(activeIndex + 1, items.length - 1);
 
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-
-      activeIndex = Math.max(
-        activeIndex - 1,
-        0
-      );
+      activeIndex = Math.max(activeIndex - 1, 0);
 
     } else if (e.key === "Enter") {
       if (activeIndex >= 0) {
         e.preventDefault();
-        items[activeIndex].click();
+        pilihNama(items[activeIndex].textContent);
       }
       return;
 
@@ -629,11 +669,10 @@ function pasangAutocompleteNama() {
   });
 
   input.addEventListener("blur", function() {
-    setTimeout(() => {
-      sembunyikanSaran();
-    }, 150);
+    setTimeout(sembunyikanSaran, 150);
   });
 }
+
     /* =====================================================
        KIRIM KONFIRMASI
     ===================================================== */
