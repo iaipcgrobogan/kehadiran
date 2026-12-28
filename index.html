@@ -61,6 +61,9 @@
     const params = new URLSearchParams(window.location.search);
     const eventId = params.get("event");
 
+    // Menyimpan daftar nama peserta kegiatan
+let daftarNamaPolling = [];
+
     /* =====================================================
        KOMUNIKASI KE EDGE FUNCTION POLLING
     ===================================================== */
@@ -437,13 +440,26 @@ Silakan kembali lagi untuk melihat kegiatan berikutnya.
             ${isOpen ? `
               <div class="form-card">
                 <label for="namaInput">Nama Peserta</label>
-                <input
-                  id="namaInput"
-                  list="namaList"
-                  placeholder="Ketik atau pilih nama Anda"
-                  autocomplete="off"
-                >
-                <datalist id="namaList"></datalist>
+
+<div class="nama-autocomplete">
+  <input
+    id="namaInput"
+    type="text"
+    placeholder="Ketik minimal 2 huruf nama Anda..."
+    autocomplete="off"
+    autocapitalize="words"
+  >
+
+  <div
+    id="namaSuggestions"
+    class="nama-suggestions"
+    hidden
+  ></div>
+</div>
+
+<small class="nama-help">
+  Ketik nama Anda, kemudian pilih nama yang sesuai dari daftar.
+</small>
 
                 <label for="hadirInput">Konfirmasi Kehadiran</label>
                 <select id="hadirInput">
@@ -493,35 +509,46 @@ Silakan kembali lagi untuk melihat kegiatan berikutnya.
     ===================================================== */
 
     async function loadNama() {
-      try {
-        const result = await pollingApi("nama", {
-          id_event: eventId
-        });
+  try {
+    const result = await pollingApi("nama", {
+      id_event: eventId
+    });
 
-        const datalist = document.getElementById("namaList");
-        if (!datalist) return;
+    const rows = Array.isArray(result.data)
+      ? result.data
+      : [];
 
-        const rows = Array.isArray(result.data) ? result.data : [];
+    // Ambil nama dari respons API
+    const daftar = rows
+      .map(item => {
+        return typeof item === "string"
+          ? item
+          : field(item, "NAMA", "nama", "nama_peserta");
+      })
+      .map(nama => String(nama || "").trim())
+      .filter(nama => nama !== "");
 
-        datalist.innerHTML = "";
+    // Hilangkan nama yang duplikat
+    daftarNamaPolling = [
+      ...new Map(
+        daftar.map(nama => [
+          nama.toLocaleLowerCase("id-ID"),
+          nama
+        ])
+      ).values()
+    ];
 
-        rows.forEach(item => {
-          const nama = typeof item === "string"
-            ? item
-            : field(item, "NAMA", "nama", "nama_peserta");
+    console.log(
+      "Jumlah nama peserta tersedia:",
+      daftarNamaPolling.length
+    );
 
-          if (!nama) return;
+    pasangAutocompleteNama();
 
-          const option = document.createElement("option");
-          option.value = nama;
-          datalist.appendChild(option);
-        });
-
-      } catch (error) {
-        console.error("Gagal memuat nama peserta:", error);
-      }
-    }
-
+  } catch (error) {
+    console.error("Gagal memuat nama peserta:", error);
+  }
+}
     /* =====================================================
        KIRIM KONFIRMASI
     ===================================================== */
