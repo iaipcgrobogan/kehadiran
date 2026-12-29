@@ -61,6 +61,14 @@
     const params = new URLSearchParams(window.location.search);
     const eventId = params.get("event");
 
+    // =====================================================
+// DATA ANGGOTA TERPILIH DAN EVENT
+// =====================================================
+
+let currentEventDbId = null;
+let selectedAnggota = null;
+let hasilPencarianAnggota = [];
+
     // Menyimpan daftar nama peserta kegiatan
 let daftarNamaPolling = [];
 
@@ -375,10 +383,6 @@ Silakan kembali lagi untuk melihat kegiatan berikutnya.
 
         renderPolling(event);
 
-        if (getStatusPolling(event) === "DIBUKA") {
-          await loadNama();
-        }
-
         await loadRekap();
 
       } catch (error) {
@@ -401,6 +405,10 @@ Silakan kembali lagi untuk melihat kegiatan berikutnya.
         String(field(event, "TAMPIL_WAKTU", "tampil_waktu") || "YA").toUpperCase() === "YA";
       const tampilTempat =
         String(field(event, "TAMPIL_TEMPAT", "tampil_tempat") || "YA").toUpperCase() === "YA";
+      currentEventDbId = field(event, "id", "ID");
+
+selectedAnggota = null;
+hasilPencarianAnggota = [];
 
       app.innerHTML = `
         <div class="polling-container">
@@ -439,45 +447,136 @@ Silakan kembali lagi untuk melihat kegiatan berikutnya.
 
             ${isOpen ? `
               <div class="form-card">
-                <label for="namaInput">Nama Peserta</label>
+                <label for="namaSearchInput">Nama / Nomor Anggota</label>
 
-<div class="nama-autocomplete">
+<div class="anggota-search">
   <input
-    id="namaInput"
+    id="namaSearchInput"
     type="text"
-    placeholder="Ketik minimal 2 huruf nama Anda..."
+    placeholder="Ketik nama atau nomor anggota..."
     autocomplete="off"
-    autocapitalize="words"
   >
 
+  <button
+    id="btnCariAnggota"
+    type="button"
+    onclick="cariAnggotaPolling()"
+  >
+    Cari
+  </button>
+</div>
+
+<small class="anggota-hint">
+  Cari berdasarkan nama atau nomor anggota yang terdaftar
+  di Master Anggota. Minimal 3 karakter.
+</small>
+
+<div
+  id="anggotaResults"
+  class="anggota-results"
+></div>
+
+<div
+  id="anggotaSelected"
+  class="anggota-selected"
+  hidden
+></div>
+
+<button
+  type="button"
+  class="anggota-manual-toggle"
+  onclick="toggleFormAnggotaManual()"
+>
+  + Anggota Belum Terdaftar? Tambah Manual
+</button>
+
+<div
+  id="anggotaManualForm"
+  class="anggota-manual-form"
+  hidden
+>
+  <h3 style="margin-top:0;color:#741326">
+    Tambah Anggota Baru
+  </h3>
+
+  <label for="manualNama">Nama Lengkap *</label>
+  <input
+    id="manualNama"
+    type="text"
+    placeholder="Masukkan nama lengkap"
+    maxlength="150"
+  >
+
+  <label for="manualNomor">Nomor Anggota</label>
+  <input
+    id="manualNomor"
+    type="text"
+    placeholder="Nomor anggota"
+    maxlength="80"
+  >
+
+  <label for="manualNik">NIK</label>
+  <input
+    id="manualNik"
+    type="text"
+    inputmode="numeric"
+    maxlength="16"
+    placeholder="16 digit NIK"
+  >
+
+  <label for="manualEmail">Email</label>
+  <input
+    id="manualEmail"
+    type="email"
+    placeholder="Alamat email"
+  >
+
+  <label for="manualHp">Nomor HP</label>
+  <input
+    id="manualHp"
+    type="text"
+    placeholder="Nomor WhatsApp"
+  >
+
+  <label for="manualInstansi">Instansi</label>
+  <input
+    id="manualInstansi"
+    type="text"
+    placeholder="Nama instansi"
+  >
+
+  <button
+    type="button"
+    class="btn btn-primary"
+    id="btnSimpanAnggota"
+    onclick="simpanAnggotaManual()"
+  >
+    Simpan Anggota
+  </button>
+
   <div
-    id="namaSuggestions"
-    class="nama-suggestions"
-    hidden
+    id="manualMessage"
+    class="message"
   ></div>
 </div>
 
-<small class="nama-help">
-  Ketik nama Anda, kemudian pilih nama yang sesuai dari daftar.
-</small>
+<label for="hadirInput">Konfirmasi Kehadiran</label>
+<select id="hadirInput">
+  <option value="">-- Pilih Kehadiran --</option>
+  <option value="Hadir">Hadir</option>
+  <option value="Tidak Hadir">Tidak Hadir</option>
+</select>
 
-                <label for="hadirInput">Konfirmasi Kehadiran</label>
-                <select id="hadirInput">
-                  <option value="">-- Pilih Kehadiran --</option>
-                  <option value="Hadir">Hadir</option>
-                  <option value="Tidak Hadir">Tidak Hadir</option>
-                </select>
+<button
+  id="submitButton"
+  class="btn btn-primary submit-btn"
+  type="button"
+  onclick="kirimPolling()"
+>
+  Kirim Konfirmasi
+</button>
 
-                <button
-                  id="submitButton"
-                  class="btn btn-primary submit-btn"
-                  type="button"
-                  onclick="kirimPolling()"
-                >
-                  Kirim Konfirmasi
-                </button>
-
-                <div id="statusMessage" class="message"></div>
+<div id="statusMessage" class="message"></div>
               </div>
             ` : `
               <div class="notice" style="margin-top:20px">
@@ -509,50 +608,295 @@ Silakan kembali lagi untuk melihat kegiatan berikutnya.
    DAFTAR NAMA PESERTA
 ===================================================== */
 
-async function loadNama() {
+
+/* =====================================================
+   PENCARIAN MASTER ANGGOTA
+===================================================== */
+
+async function cariAnggotaPolling() {
+  const input = document.getElementById("namaSearchInput");
+  const button = document.getElementById("btnCariAnggota");
+  const results = document.getElementById("anggotaResults");
+
+  const keyword = input.value.trim();
+
+  if (keyword.length < 3) {
+    results.innerHTML = `
+      <div class="notice">
+        Masukkan minimal 3 karakter untuk mencari anggota.
+      </div>
+    `;
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Mencari...";
+  results.innerHTML = `
+    <div class="notice">Sedang mencari Master Anggota...</div>
+  `;
+
   try {
-    const result = await pollingApi("nama", {
-      id_event: eventId
+    const result = await pollingApi("cari_anggota", {
+      keyword: keyword
     });
 
-    const rows = Array.isArray(result.data)
+    hasilPencarianAnggota = Array.isArray(result.data)
       ? result.data
       : [];
 
-    // Ambil nama peserta dari respons API
-    const daftar = rows
-      .map(item => {
-        return typeof item === "string"
-          ? item
-          : field(item, "NAMA", "nama", "nama_peserta");
-      })
-      .map(nama => String(nama || "").trim())
-      .filter(nama => nama !== "");
-
-    // Hilangkan nama duplikat
-    daftarNamaPolling = [
-      ...new Map(
-        daftar.map(nama => [
-          nama.toLocaleLowerCase("id-ID"),
-          nama
-        ])
-      ).values()
-    ];
-
-    console.log(
-      "[POLLING] Jumlah nama peserta:",
-      daftarNamaPolling.length
-    );
-
-    // Aktifkan pencarian nama
-    pasangAutocompleteNama();
+    tampilkanHasilAnggota();
 
   } catch (error) {
-    console.error("Gagal memuat nama peserta:", error);
-    throw error;
+    results.innerHTML = `
+      <div class="message error" style="display:block">
+        ${escapeHtml(error.message)}
+      </div>
+    `;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Cari";
   }
 }
 
+
+/* =====================================================
+   TAMPILKAN HASIL PENCARIAN
+===================================================== */
+
+function tampilkanHasilAnggota() {
+  const results = document.getElementById("anggotaResults");
+
+  results.innerHTML = "";
+
+  if (!hasilPencarianAnggota.length) {
+    results.innerHTML = `
+      <div class="notice">
+        <strong>Anggota tidak ditemukan.</strong>
+        <p>
+          Anda dapat menggunakan tombol Tambah Anggota Manual
+          untuk memasukkan anggota baru.
+        </p>
+      </div>
+    `;
+    return;
+  }
+
+  hasilPencarianAnggota.forEach((anggota, index) => {
+    const nama = field(anggota, "nama", "NAMA");
+    const nomor = field(
+      anggota,
+      "nomor_anggota",
+      "NOMOR_ANGGOTA"
+    );
+
+    const status = String(
+      field(anggota, "status_anggota", "STATUS_ANGGOTA") || ""
+    ).toLowerCase();
+
+    const aktif = !status || status === "aktif";
+
+    const card = document.createElement("div");
+    card.className = "anggota-result";
+
+    const info = document.createElement("div");
+    info.className = "anggota-result-info";
+
+    const namaEl = document.createElement("strong");
+    namaEl.textContent = nama || "-";
+
+    const detailEl = document.createElement("small");
+    detailEl.textContent =
+      "Nomor anggota: " + (nomor || "-");
+
+    const statusEl = document.createElement("small");
+    statusEl.textContent =
+      "Status: " + (status || "Tidak tersedia");
+
+    info.append(namaEl, detailEl, statusEl);
+
+    const pilih = document.createElement("button");
+    pilih.type = "button";
+    pilih.textContent = aktif ? "Pilih" : "Tidak Aktif";
+    pilih.disabled = !aktif;
+
+    pilih.addEventListener("click", () => {
+      pilihAnggotaPolling(index);
+    });
+
+    card.append(info, pilih);
+    results.appendChild(card);
+  });
+}
+
+
+/* =====================================================
+   PILIH ANGGOTA
+===================================================== */
+
+function pilihAnggotaPolling(index) {
+  const anggota = hasilPencarianAnggota[index];
+
+  if (!anggota) return;
+
+  const id = field(anggota, "id", "ID");
+  const nama = field(anggota, "nama", "NAMA");
+
+  if (!id || !nama) {
+    alert("Data ID atau nama anggota tidak lengkap.");
+    return;
+  }
+
+  selectedAnggota = {
+    id: id,
+    nama: nama,
+    manual: false
+  };
+
+  tampilkanAnggotaTerpilih();
+
+  document.getElementById("anggotaResults").innerHTML = "";
+  document.getElementById("anggotaManualForm").hidden = true;
+}
+
+
+/* =====================================================
+   TAMPILKAN ANGGOTA TERPILIH
+===================================================== */
+
+function tampilkanAnggotaTerpilih() {
+  const box = document.getElementById("anggotaSelected");
+
+  if (!selectedAnggota) {
+    box.hidden = true;
+    box.innerHTML = "";
+    return;
+  }
+
+  box.hidden = false;
+  box.innerHTML = `
+    <strong>✓ Anggota terpilih</strong>
+    ${escapeHtml(selectedAnggota.nama)}
+    <button
+      type="button"
+      class="btn btn-secondary"
+      style="margin-top:10px"
+      onclick="batalkanPilihanAnggota()"
+    >
+      Ganti Anggota
+    </button>
+  `;
+}
+
+
+/* =====================================================
+   BATALKAN PILIHAN ANGGOTA
+===================================================== */
+
+function batalkanPilihanAnggota() {
+  selectedAnggota = null;
+  tampilkanAnggotaTerpilih();
+
+  document.getElementById("namaSearchInput").value = "";
+  document.getElementById("namaSearchInput").focus();
+}
+
+
+/* =====================================================
+   BUKA / TUTUP FORM MANUAL
+===================================================== */
+
+function toggleFormAnggotaManual() {
+  const form = document.getElementById("anggotaManualForm");
+
+  form.hidden = !form.hidden;
+
+  if (!form.hidden) {
+    document.getElementById("manualNama").focus();
+  }
+}
+
+
+/* =====================================================
+   TAMBAH ANGGOTA BARU
+===================================================== */
+
+async function simpanAnggotaManual() {
+  const nama = document.getElementById("manualNama").value.trim();
+  const nomor = document.getElementById("manualNomor").value.trim();
+  const nik = document.getElementById("manualNik").value.trim();
+  const email = document.getElementById("manualEmail").value.trim();
+  const hp = document.getElementById("manualHp").value.trim();
+  const instansi = document.getElementById("manualInstansi").value.trim();
+
+  const button = document.getElementById("btnSimpanAnggota");
+  const message = document.getElementById("manualMessage");
+
+  if (!nama || nama.length < 3) {
+    message.textContent = "Nama minimal 3 karakter.";
+    message.className = "message error";
+    return;
+  }
+
+  if (nik && !/^[0-9]{16}$/.test(nik)) {
+    message.textContent = "NIK harus terdiri dari 16 angka.";
+    message.className = "message error";
+    return;
+  }
+
+  if (!currentEventDbId) {
+    message.textContent = "ID kegiatan tidak ditemukan.";
+    message.className = "message error";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Menyimpan...";
+
+  try {
+    const result = await pollingApi("tambah_anggota", {
+      event_id: currentEventDbId,
+      nama: nama,
+      nomor_anggota: nomor,
+      nik: nik,
+      email: email,
+      no_hp: hp,
+      asal_pc: null,
+      instansi: instansi
+    });
+
+    if (!result.anggota_id) {
+      throw new Error(
+        "Anggota berhasil diproses, tetapi ID anggota tidak diterima."
+      );
+    }
+
+    selectedAnggota = {
+      id: result.anggota_id,
+      nama: nama,
+      manual: true
+    };
+
+    tampilkanAnggotaTerpilih();
+
+    document.getElementById("anggotaManualForm").hidden = true;
+    document.getElementById("anggotaResults").innerHTML = "";
+
+    document.getElementById("namaSearchInput").value = "";
+
+    message.textContent =
+      result.message || "Anggota berhasil ditambahkan.";
+
+    message.className = "message success";
+
+  } catch (error) {
+    message.textContent = error.message;
+    message.className = "message error";
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Simpan Anggota";
+  }
+}
 
 /* =====================================================
    AUTOCOMPLETE / PENCARIAN NAMA PESERTA
@@ -674,73 +1018,67 @@ function pasangAutocompleteNama() {
 }
 
     /* =====================================================
-       KIRIM KONFIRMASI
-    ===================================================== */
+   KIRIM KONFIRMASI KEHADIRAN
+===================================================== */
 
-    async function kirimPolling() {
-      const namaInput = document.getElementById("namaInput");
-      const hadirInput = document.getElementById("hadirInput");
-      const button = document.getElementById("submitButton");
+async function kirimPolling() {
+  const hadirInput = document.getElementById("hadirInput");
+  const button = document.getElementById("submitButton");
 
-      const namaInputValue = namaInput?.value.trim();
-const hadir = hadirInput?.value;
+  const hadir = hadirInput?.value;
 
-const namaTerdaftar = daftarNamaPolling.find(nama =>
-  nama.toLocaleLowerCase("id-ID") ===
-  String(namaInputValue || "").toLocaleLowerCase("id-ID")
-);
+  if (!selectedAnggota) {
+    showMessage(
+      "Silakan cari dan pilih anggota terlebih dahulu.",
+      false
+    );
 
-const nama = namaTerdaftar || "";
+    document.getElementById("namaSearchInput")?.focus();
+    return;
+  }
 
-      if (!namaInputValue) {
-  showMessage("Nama peserta harus diisi.", false);
-  namaInput?.focus();
-  return;
+  if (!hadir) {
+    showMessage(
+      "Silakan pilih status kehadiran.",
+      false
+    );
+
+    hadirInput?.focus();
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Mengirim Konfirmasi...";
+
+  try {
+    const result = await pollingApi("submit", {
+      id_event: eventId,
+      anggota_id: selectedAnggota.id,
+      nama: selectedAnggota.nama,
+      hadir: hadir
+    });
+
+    showMessage(
+      result.message || "Konfirmasi kehadiran berhasil dikirim.",
+      true
+    );
+
+    selectedAnggota = null;
+    tampilkanAnggotaTerpilih();
+
+    document.getElementById("namaSearchInput").value = "";
+    hadirInput.value = "";
+
+    await loadRekap();
+
+  } catch (error) {
+    showMessage(error.message, false);
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Kirim Konfirmasi";
+  }
 }
-
-if (!nama) {
-  showMessage(
-    "Nama tidak ditemukan dalam daftar peserta kegiatan. Silakan pilih nama yang tersedia.",
-    false
-  );
-
-  namaInput?.focus();
-  return;
-}
-
-      if (!hadir) {
-        showMessage("Silakan pilih status kehadiran.", false);
-        hadirInput?.focus();
-        return;
-      }
-
-      button.disabled = true;
-      button.textContent = "Mengirim Konfirmasi...";
-
-      try {
-        const result = await pollingApi("submit", {
-          id_event: eventId,
-          nama: nama,
-          hadir: hadir
-        });
-
-        showMessage(
-          result.message || "Konfirmasi kehadiran berhasil dikirim.",
-          true
-        );
-
-        namaInput.value = "";
-        hadirInput.value = "";
-
-        await loadRekap();
-
-      } catch (error) {
-        showMessage(error.message, false);
-      } finally {
-        button.disabled = false;
-        button.textContent = "Kirim Konfirmasi";
-      }
-    }
 
     /* =====================================================
        REKAP KEHADIRAN
