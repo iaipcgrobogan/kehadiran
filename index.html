@@ -501,13 +501,17 @@ hasilPencarianAnggota = [];
     Tambah Anggota Baru
   </h3>
 
-  <label for="manualNama">Nama Lengkap *</label>
   <input
-    id="manualNama"
-    type="text"
-    placeholder="Masukkan nama lengkap"
-    maxlength="150"
-  >
+  id="manualNama"
+  type="text"
+  placeholder="MASUKKAN NAMA LENGKAP"
+  maxlength="150"
+  autocomplete="off"
+  oninput="formatNamaManual(this)"
+>
+<small class="anggota-hint">
+  Gunakan nama tanpa gelar. Hanya huruf dan spasi.
+</small>
 
   <label for="manualNomor">Nomor Anggota</label>
   <input
@@ -817,7 +821,14 @@ function toggleFormAnggotaManual() {
   }
 }
 
-
+function formatNamaManual(input) {
+  input.value = input.value
+    .toLocaleUpperCase("id-ID")
+    .replace(/[^\p{L}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^\s+/g, "");
+}
+    
 /* =====================================================
    TAMBAH ANGGOTA BARU
 ===================================================== */
@@ -832,6 +843,14 @@ async function simpanAnggotaManual() {
 
   const button = document.getElementById("btnSimpanAnggota");
   const message = document.getElementById("manualMessage");
+  const polaNama = /^\p{L}+(?: \p{L}+)*$/u;
+
+if (!polaNama.test(nama)) {
+  message.textContent =
+    "Nama hanya boleh berisi huruf dan spasi, tanpa tanda baca.";
+  message.className = "message error";
+  return;
+}
 
   if (!nama || nama.length < 3) {
     message.textContent = "Nama minimal 3 karakter.";
