@@ -544,6 +544,15 @@ hasilPencarianAnggota = [];
     placeholder="Nomor WhatsApp"
   >
 
+  <label for="manualAsalPc">Asal PC</label>
+<input
+  id="manualAsalPc"
+  type="text"
+  placeholder="Contoh: PC IAI Kabupaten Grobogan"
+  value="PC IAI Kabupaten Grobogan"
+  maxlength="100"
+>
+
   <label for="manualInstansi">Instansi</label>
   <input
     id="manualInstansi"
@@ -839,6 +848,7 @@ async function simpanAnggotaManual() {
   const nik = document.getElementById("manualNik").value.trim();
   const email = document.getElementById("manualEmail").value.trim();
   const hp = document.getElementById("manualHp").value.trim();
+  const asalPc = document.getElementById("manualAsalPc").value.trim();
   const instansi = document.getElementById("manualInstansi").value.trim();
 
   const button = document.getElementById("btnSimpanAnggota");
@@ -881,7 +891,7 @@ if (!polaNama.test(nama)) {
       nik: nik,
       email: email,
       no_hp: hp,
-      asal_pc: null,
+      asal_pc: asalPc,
       instansi: instansi
     });
 
