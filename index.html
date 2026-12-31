@@ -271,6 +271,7 @@ Silakan kembali lagi untuk melihat kegiatan berikutnya.
           const waktu = field(event, "WAKTU", "waktu");
           const tempat = field(event, "TEMPAT", "tempat");
           const deskripsi = field(event, "DESKRIPSI", "deskripsi");
+          const flyerUrl = field(event, "flyer_url", "FLYER_URL");
           const status = getStatusPolling(event);
           const isOpen = status === "DIBUKA";
 
@@ -283,7 +284,17 @@ Silakan kembali lagi untuk melihat kegiatan berikutnya.
 
           html += `
             <article class="card event-card">
-              <div class="event-icon">▤</div>
+              ${flyerUrl ? `
+  <img
+    src="${escapeHtml(flyerUrl)}"
+    class="event-flyer"
+    alt="Flyer ${escapeHtml(judul)}"
+    loading="lazy"
+    onerror="this.style.display='none'"
+  >
+` : `
+  <div class="event-icon">▤</div>
+`}
 
               <span class="event-status ${isOpen ? "status-open" : "status-closed"}">
                 ${isOpen ? "POLLING DIBUKA" : "POLLING DITUTUP"}
@@ -398,6 +409,7 @@ Silakan kembali lagi untuk melihat kegiatan berikutnya.
       const waktu = field(event, "WAKTU", "waktu");
       const tempat = field(event, "TEMPAT", "tempat");
       const deskripsi = field(event, "DESKRIPSI", "deskripsi");
+      const flyerUrl = field(event, "flyer_url", "FLYER_URL");
       const status = getStatusPolling(event);
       const isOpen = status === "DIBUKA";
 
@@ -424,8 +436,18 @@ hasilPencarianAnggota = [];
               onerror="this.style.display='none'"
             >
 
-            <h1 class="polling-title">${escapeHtml(judul)}</h1>
-            <p class="polling-subtitle">Konfirmasi Kehadiran Kegiatan</p>
+            ${flyerUrl ? `
+  <img
+    src="${escapeHtml(flyerUrl)}"
+    class="polling-detail-flyer"
+    alt="Flyer ${escapeHtml(judul)}"
+    loading="lazy"
+    onerror="this.style.display='none'"
+  >
+` : ""}
+
+<h1 class="polling-title">${escapeHtml(judul)}</h1>
+<p class="polling-subtitle">Konfirmasi Kehadiran Kegiatan</p>
 
             <div class="event-status ${isOpen ? "status-open" : "status-closed"}">
               ${isOpen ? "POLLING DIBUKA" : "POLLING DITUTUP"}
